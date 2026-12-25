@@ -1,0 +1,11 @@
+name: Build GomokuAI APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Test
+        run: echo "GomokuAI workflow is working"
