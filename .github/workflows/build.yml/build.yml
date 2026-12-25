@@ -1,0 +1,47 @@
+name: Build GomokuAI APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install build tools
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Extract source ZIP
+        run: |
+          mkdir source
+          ZIP=$(find . -maxdepth 1 -name '*.zip' | head -n 1)
+          test -n "$ZIP"
+          unzip -q "$ZIP" -d source
+          sed -i 's/mavenCentral()/mavenCentral(); maven { url "https:\/\/api.xposed.info\/" }/' source/settings.gradle
+
+      - name: Install Gradle
+        run: |
+          wget https://services.gradle.org/distributions/gradle-8.7-bin.zip -O /tmp/gradle.zip
+          unzip -q /tmp/gradle.zip -d /tmp
+
+      - name: Build APK
+        run: /tmp/gradle-8.7/bin/gradle -p source :app:assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: GomokuAI-APK
+          path: source/app/build/outputs/apk/debug/app-debug.apk
